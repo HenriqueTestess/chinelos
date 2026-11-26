@@ -105,18 +105,27 @@
     const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
     return new File([blob], "chinelo-" + i.numeracao + ".jpg", { type: "image/jpeg" });
   }
-  $("d-compartilhar").onclick = async () => {
-    const btn = $("d-compartilhar"), msg = $("d-msg");
-    msg.hidden = true; btn.disabled = true;
+  // Bloqueia o menu "segurar na imagem" do navegador (que compartilha com link)
+  document.addEventListener("contextmenu", e => e.preventDefault());
+  document.addEventListener("dragstart", e => e.preventDefault());
+
+  // Salvar a foto no celular: depois ela envia da galeria, sem nenhum link
+  $("d-salvar").onclick = async () => {
+    const btn = $("d-salvar"), msg = $("d-msg");
+    msg.hidden = true; msg.style.color = ""; btn.disabled = true;
     try {
       const arq = await fotoComoArquivo(aberto);
-      if (!navigator.canShare || !navigator.canShare({ files: [arq] })) throw new Error("sem-suporte");
-      await navigator.share({ files: [arq] });
+      const url = URL.createObjectURL(arq);
+      const a = document.createElement("a");
+      a.href = url; a.download = arq.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      msg.style.color = "var(--verde)";
+      msg.textContent = "Foto salva! Agora envie pela galeria do celular.";
+      msg.hidden = false;
     } catch (e) {
-      if (e.name !== "AbortError") {
-        msg.textContent = "Este celular não permitiu compartilhar. Use o Chrome (Android) ou o Safari (iPhone) com o app aberto pelo endereço do site.";
-        msg.hidden = false;
-      }
+      msg.textContent = "Não consegui salvar a foto.";
+      msg.hidden = false;
     }
     btn.disabled = false;
   };
